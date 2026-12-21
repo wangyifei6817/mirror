@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+prototype/backend/.venv/
+prototype/backend/app/tmp/
+prototype/backend/tmp/
+
+# Node
+node_modules/
+
+# Logs and runtime state
+*.log
+*.pid
+
+# OS
+.DS_Store
+
+# Local caches
+.cache/

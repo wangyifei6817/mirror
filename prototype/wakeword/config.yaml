@@ -1,0 +1,30 @@
+model_name: "xiaojing"
+target_phrase:
+  - "小镜小镜"
+custom_negative_phrases:
+  - "小镜子"
+  - "镜子"
+n_samples: 50
+n_samples_val: 10
+tts_batch_size: 8
+augmentation_batch_size: 8
+piper_sample_generator_path: "/Users/wangyifei/workspace/mirror/prototype/wakeword/piper-sample-generator"
+output_dir: "/Users/wangyifei/workspace/mirror/prototype/wakeword/output"
+rir_paths: []
+background_paths:
+  - "/Users/wangyifei/workspace/mirror/prototype/wakeword/negative"
+background_paths_duplication_rate:
+  - 1
+false_positive_validation_data_path: "/Users/wangyifei/workspace/mirror/prototype/wakeword/validation_features.npy"
+augmentation_rounds: 2
+feature_data_files:
+  "background": "/Users/wangyifei/workspace/mirror/prototype/wakeword/background_features.npy"
+batch_n_per_class:
+  "background": 256
+  "adversarial_negative": 16
+  "positive": 16
+model_type: "dnn"
+layer_size: 32
+steps: 2000
+max_negative_weight: 1500
+target_false_positives_per_hour: 0.2
