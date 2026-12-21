@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from starlette.background import BackgroundTask
 
 from . import config, llm, mock_data, weather
 from .mqtt_client import T_CHAT_RESP, bridge
@@ -105,9 +106,15 @@ async def api_transcribe(file: UploadFile = File(...)):
 def api_synthesize(body: SynthIn):
     from .voice.tts import synthesize
 
-    out_path = str(AUDIO_DIR / "speech.wav")
+    fd, out_path = tempfile.mkstemp(suffix=".wav", dir=AUDIO_DIR)
+    os.close(fd)
     synthesize(body.text, out_path, engine=body.engine)
-    return FileResponse(out_path, media_type="audio/wav", filename="speech.wav")
+    return FileResponse(
+        out_path,
+        media_type="audio/wav",
+        filename="speech.wav",
+        background=BackgroundTask(os.unlink, out_path),
+    )
 
 
 @app.get("/api/voice/wake/status")

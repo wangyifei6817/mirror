@@ -1,0 +1,58 @@
+.sm-root {
+  color: #ffffff;
+  font-size: 26px;
+  line-height: 1.45;
+  width: 900px;
+  max-width: 92vw;
+  padding: 18px 28px 26px;
+  text-align: left;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
+}
+
+.sm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 34px;
+  font-weight: 600;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+  margin-bottom: 14px;
+}
+
+.sm-badge {
+  font-size: 18px;
+  font-weight: 500;
+  padding: 3px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  color: #b8ffd0;
+  border-color: #b8ffd0;
+}
+
+.sm-badge-offline {
+  color: #ffd88a;
+  border-color: #ffd88a;
+}
+
+.sm-section {
+  margin-bottom: 16px;
+}
+
+.sm-heading {
+  font-size: 22px;
+  color: #9fd8ff;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+
+.sm-row {
+  font-size: 26px;
+  white-space: pre-wrap;
+}
+
+.sm-error {
+  font-size: 18px;
+  color: #ff9a9a;
+  margin-top: 8px;
+}

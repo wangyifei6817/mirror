@@ -48,7 +48,9 @@ def generate_samples(
             sr = wf.getframerate()
             pcm = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
         if sr != 16000:
-            pcm = resample_poly(pcm.astype(np.float64), 16000, sr).astype(np.int16)
+            pcm = np.clip(
+                resample_poly(pcm.astype(np.float64), 16000, sr), -32768, 32767
+            ).astype(np.int16)
         with wave.open(str(out / f"sample_{i:05d}.wav"), "wb") as wf:
             wf.setnchannels(1)
             wf.setsampwidth(2)

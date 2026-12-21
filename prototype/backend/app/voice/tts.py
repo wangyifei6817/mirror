@@ -2,8 +2,28 @@
 import wave
 from pathlib import Path
 
-PIPER_VOICE = Path.home() / ".cache" / "piper" / "zh_CN-huayan-medium.onnx"
+from .. import config
+
 EDGE_VOICE = "zh-CN-XiaoxiaoNeural"
+VOICE_NAME = "zh_CN-huayan-medium.onnx"
+
+
+def resolve_piper_voice() -> str:
+    """Find the Chinese Piper voice across install layouts."""
+    candidates = [
+        Path(config.PIPER_VOICE) if config.PIPER_VOICE else None,
+        Path.home() / ".cache" / "piper" / VOICE_NAME,
+        Path.cwd() / VOICE_NAME,
+        Path(__file__).resolve().parents[2] / VOICE_NAME,
+    ]
+    for candidate in candidates:
+        if candidate and candidate.exists():
+            return str(candidate)
+    raise FileNotFoundError(
+        f"Piper voice {VOICE_NAME} not found. Download it into ~/.cache/piper "
+        "or set PIPER_VOICE to its path: "
+        "python -m piper_tts.download_voices zh_CN-huayan-medium"
+    )
 
 
 def synthesize_piper_variant(
@@ -16,7 +36,7 @@ def synthesize_piper_variant(
     """Piper synthesis with adjustable prosody (used for wake-word samples)."""
     from piper_tts import PiperVoice, SynthesisConfig
 
-    voice = PiperVoice.load(str(PIPER_VOICE))
+    voice = PiperVoice.load(resolve_piper_voice())
     config = SynthesisConfig(
         length_scale=length_scale,
         noise_scale=noise_scale,
@@ -31,6 +51,8 @@ def synthesize(text: str, out_path: str, engine: str = "piper") -> str:
     if engine == "piper":
         return synthesize_piper_variant(text, out_path)
     if engine == "edge":
+        if config.MOCK_MODE:
+            raise ValueError("edge TTS is disabled in MOCK_MODE; use engine='piper'")
         import edge_tts
 
         edge_tts.Communicate(text, EDGE_VOICE).save_sync(str(out_path))

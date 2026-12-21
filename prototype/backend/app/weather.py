@@ -5,24 +5,41 @@ from . import config
 from .mock_data import envelope, load_fixture
 
 
-def get_current_weather() -> dict:
-    if config.MOCK_MODE:
-        return envelope("mock", load_fixture("weather"))
-
+def _qweather(path: str) -> dict:
+    """Fetch a QWeather payload, raising on application-level error codes."""
     resp = httpx.get(
-        "https://api.qweather.com/v7/weather/now",
+        f"https://api.qweather.com/v7/{path}",
         params={"key": config.QWEATHER_KEY, "location": config.MIRROR_LOCATION},
         timeout=10,
     )
     resp.raise_for_status()
-    now = resp.json()["now"]
+    payload = resp.json()
+    if payload.get("code") != "200":
+        raise ValueError(f"QWeather {path} error: {payload.get('code')}")
+    return payload
+
+
+def get_current_weather() -> dict:
+    if config.MOCK_MODE:
+        return envelope("mock", load_fixture("weather"))
+
+    try:
+        now_payload = _qweather("weather/now")
+        daily_payload = _qweather("weather/3d")
+    except Exception as exc:
+        print(f"[weather] live fetch failed, using mock: {exc}", flush=True)
+        return envelope("mock", load_fixture("weather"))
+
+    now = now_payload["now"]
+    days = daily_payload.get("daily", [])
+    rain_prob = float(days[0].get("prob", 0)) / 100.0 if days else 0.0
     data = {
         "temp": float(now.get("temp", 0)),
         "desc": now.get("text", ""),
         "humidity": float(now.get("humidity", 0)),
         "windSpeed": float(now.get("windSpeed", 0)),
-        "rainProb": 0.0,
-        "ts": resp.json().get("updateTime", ""),
+        "rainProb": rain_prob,
+        "ts": now_payload.get("updateTime", ""),
     }
     return envelope("qweather", data)
 
@@ -37,12 +54,13 @@ def get_forecast() -> dict:
         ]
         return envelope("mock", {"days": days})
 
-    resp = httpx.get(
-        "https://api.qweather.com/v7/weather/3d",
-        params={"key": config.QWEATHER_KEY, "location": config.MIRROR_LOCATION},
-        timeout=10,
-    )
-    resp.raise_for_status()
+    try:
+        payload = _qweather("weather/3d")
+    except Exception as exc:
+        print(f"[weather] live forecast failed: {exc}", flush=True)
+        base = load_fixture("weather")
+        return envelope("mock", {"days": [{"date": "", "tempMax": base["temp"], "tempMin": base["temp"], "desc": base["desc"]}]})
+
     days = [
         {
             "date": d.get("date", ""),
@@ -50,6 +68,6 @@ def get_forecast() -> dict:
             "tempMin": float(d.get("tempMin", 0)),
             "desc": d.get("textDay", ""),
         }
-        for d in resp.json().get("daily", [])
+        for d in payload.get("daily", [])
     ]
     return envelope("qweather", {"days": days})

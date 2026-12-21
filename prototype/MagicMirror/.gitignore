@@ -54,11 +54,14 @@ Temporary Items
 .directory
 .Trash-*
 
-# Ignore all modules
+# Ignore all modules, but keep this project's custom module.
 /modules/*
+!/modules/MMM-SmartMirror/
+!/modules/MMM-SmartMirror/**
 
-# Ignore users config files but keep the samples.
+# Ignore users config files but keep the samples and this project's config.
 config/*
+!config/config.js
 !config/config.js.sample
 !config/custom.css.sample
 

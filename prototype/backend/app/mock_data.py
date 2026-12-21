@@ -28,7 +28,7 @@ def load_fixture(name: str):
         return json.load(fh)
 
 
-WEATHER_INTENTS = ("天气", "气温", "温度", "下雨", "湿度", " forecast", "预报")
+WEATHER_INTENTS = ("天气", "气温", "温度", "下雨", "湿度", "forecast", "预报")
 OUTFIT_INTENTS = ("穿", "穿搭", "衣服", "外套", "着装")
 CHITCHAT_POOL = (
     "我在这里，随时可以问我天气或穿搭。",
@@ -42,6 +42,11 @@ def mock_reply(text: str, weather: dict | None = None, request_id: str = "") -> 
     text = (text or "").strip()
     weather = weather or load_fixture("weather")
 
+    pairs = load_fixture("chat").get("pairs", [])
+    for pair in pairs:
+        if pair["q"] in text or (text in pair["q"] and len(text) >= 2):
+            return pair["a"]
+
     if any(k in text for k in OUTFIT_INTENTS):
         # Lazy import avoids a module-level cycle with outfit.py.
         from .outfit import decide_outfit
@@ -54,11 +59,6 @@ def mock_reply(text: str, weather: dict | None = None, request_id: str = "") -> 
             f"湿度 {weather.get('humidity', '--')}%，降雨概率 "
             f"{float(weather.get('rainProb', 0)) * 100:.0f}%。"
         )
-
-    pairs = load_fixture("chat").get("pairs", [])
-    for pair in pairs:
-        if pair["q"] in text or (text in pair["q"] and len(text) >= 2):
-            return pair["a"]
 
     if any(k in text for k in ("你好", "hello", "hi", "在吗", "嗨")):
         idx = sum(ord(c) for c in (request_id or text)) % len(CHITCHAT_POOL)

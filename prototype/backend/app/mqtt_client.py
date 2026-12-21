@@ -3,6 +3,8 @@
 Subscriptions live in on_connect so they are restored after a reconnect.
 """
 import json
+import os
+import threading
 
 import paho.mqtt.client as mqtt
 
@@ -24,9 +26,13 @@ INBOUND_TOPICS = (T_CHAT_REQ, T_TRANSCRIPT)
 
 
 class MqttBridge:
-    def __init__(self):
+    def __init__(self, client_id: str | None = None, inbound: bool = True):
+        # Each process must use a unique client id or the broker kicks the other
+        # session off. `inbound=False` makes a publish-only bridge for the voice CLI.
+        self.inbound = inbound
+        resolved_id = client_id or f"fastapi-mirror-{os.getpid()}"
         self.client = mqtt.Client(
-            mqtt.CallbackAPIVersion.VERSION2, client_id="fastapi-mirror"
+            mqtt.CallbackAPIVersion.VERSION2, client_id=resolved_id
         )
         self.client.on_connect = self._on_connect
         self.client.on_message = self._on_message
@@ -35,11 +41,12 @@ class MqttBridge:
         self.wake_state = "idle"
 
     def connect(self) -> None:
+        # connect_async + loop_start lets paho retry when the broker is not up yet.
         try:
-            self.client.connect(config.MQTT_HOST, config.MQTT_PORT, 60)
-            self.client.loop_start()
+            self.client.connect_async(config.MQTT_HOST, config.MQTT_PORT, 60)
         except Exception as exc:
             print(f"[mqtt] connect failed: {exc}", flush=True)
+        self.client.loop_start()
 
     def stop(self) -> None:
         self.client.loop_stop()
@@ -51,29 +58,37 @@ class MqttBridge:
             print(f"[mqtt] connect rejected: {reason_code}", flush=True)
             return
         self.connected = True
-        for topic in INBOUND_TOPICS:
-            client.subscribe(topic, qos=0)
-        self.publish_retained()
-        print("[mqtt] connected and retained state published", flush=True)
+        if self.inbound:
+            for topic in INBOUND_TOPICS:
+                client.subscribe(topic, qos=0)
+            self.publish_retained()
+        print("[mqtt] connected", flush=True)
 
     def _on_message(self, client, userdata, msg) -> None:
+        if not self.inbound:
+            return
         try:
             payload = json.loads(msg.payload.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return
 
         if msg.topic == T_CHAT_REQ:
-            text = payload.get("text", "")
-            request_id = payload.get("request_id", "")
-            current = weather.get_current_weather()["data"]
-            answer = llm.reply(text, current, request_id)
-            self.publish(
-                T_CHAT_RESP,
-                {"text": answer, "request_id": request_id, "ts": now_iso()},
-            )
+            # Never block the single paho loop thread with network I/O.
+            threading.Thread(
+                target=self._handle_chat, args=(payload,), daemon=True
+            ).start()
         elif msg.topic == T_TRANSCRIPT:
-            self.wake_state = "listening"
             print(f"[mqtt] transcript: {payload.get('text', '')}", flush=True)
+
+    def _handle_chat(self, payload: dict) -> None:
+        text = payload.get("text", "")
+        request_id = payload.get("request_id", "")
+        current = weather.get_current_weather()["data"]
+        answer = llm.reply(text, current, request_id)
+        self.publish(
+            T_CHAT_RESP,
+            {"text": answer, "request_id": request_id, "ts": now_iso()},
+        )
 
     def publish(self, topic: str, payload: dict, retain: bool = False) -> None:
         self.client.publish(

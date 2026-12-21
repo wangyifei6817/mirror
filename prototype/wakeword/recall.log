@@ -1,0 +1,24 @@
+[2026-12-21T12:42:34.233+08:00] SMOKE START
+[2026-12-21T12:42:34.811+08:00] HTTP state OK source=mock
+[2026-12-21T12:42:34.824+08:00] HTTP chat OK 22°C 多云，建议长袖 T 恤加薄外套，无需带伞。
+[2026-12-21T12:42:34.824+08:00] Outfit rules OK 羽绒服,围巾,带伞,防风外套
+[2026-12-21T12:42:34.824+08:00] retained OK mirror/home/weather/current
+[2026-12-21T12:42:34.824+08:00] retained OK mirror/home/outfit/advice
+[2026-12-21T12:42:45.823+08:00] SMOKE START
+[2026-12-21T12:42:46.376+08:00] HTTP state OK source=mock
+[2026-12-21T12:42:46.392+08:00] HTTP chat OK 22°C 多云，建议长袖 T 恤加薄外套，无需带伞。
+[2026-12-21T12:42:46.392+08:00] Outfit rules OK 羽绒服,围巾,带伞,防风外套
+[2026-12-21T12:42:46.392+08:00] retained OK mirror/home/weather/current
+[2026-12-21T12:42:46.392+08:00] retained OK mirror/home/outfit/advice
+[2026-12-21T12:42:46.392+08:00] retained OK mirror/home/agent/status
+[2026-12-21T12:42:46.498+08:00] MQTT chat matches HTTP path 22°C 多云，建议长袖 T 恤加薄外套，无需带伞。
+[2026-12-21T12:42:48.669+08:00] STT OK 今天天气不错
+[2026-12-21T12:42:48.835+08:00] TTS OK duration=2.19s
+[2026-12-21T12:42:49.338+08:00] Wake model OK recall=10/10 threshold=0.45 min=0.512
+[2026-12-21T12:42:49.364+08:00] PIPELINE WAKE score=0.528
+[2026-12-21T12:42:49.686+08:00] PIPELINE STT 今天天气不错 ts=2026-12-21T12:42:49.584+08:00
+[2026-12-21T12:42:49.686+08:00] PIPELINE CHAT 现在多云，气温 22°C，湿度 65%，降雨概率 10%。 ts=2026-12-21T12:42:49.585+08:00
+[2026-12-21T12:42:54.167+08:00] PIPELINE IDLE ts=2026-12-21T12:42:49.585+08:00
+[2026-12-21T12:42:54.167+08:00] PIPELINE TTS Piper playback completed
+[2026-12-21T12:42:54.168+08:00] PIPELINE DONE wake -> transcribe -> chat -> TTS -> idle
+[2026-12-21T12:42:54.605+08:00] SMOKE PASS
